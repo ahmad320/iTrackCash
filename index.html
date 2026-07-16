@@ -1,0 +1,2173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cash Flow Planner - Expense Tracker</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --ink: #1f1c18;
+            --paper: #f7f3eb;
+            --panel: #fffaf1;
+            --rule: #d8cfbf;
+            --good: #1e6a4f;
+            --good-soft: #e6f0ea;
+            --bad: #a2362a;
+            --bad-soft: #f8e8e5;
+            --accent: #b88438;
+            --accent-soft: #f3e6cd;
+            --muted: #7d7568;
+        }
+
+        body {
+            min-height: 100vh;
+            background: var(--paper);
+            color: var(--ink);
+            font-family: 'Source Sans 3', sans-serif;
+            line-height: 1.6;
+        }
+
+        .title-font { font-family: 'Space Grotesk', sans-serif; }
+        .mono-font { font-family: 'JetBrains Mono', monospace; }
+
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 22px 18px 50px;
+        }
+
+        /* ---------- Header ---------- */
+        .header {
+            display: flex;
+            gap: 16px;
+            justify-content: space-between;
+            align-items: flex-end;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+
+        .header-left h1 {
+            margin: 0;
+            font-size: 32px;
+            line-height: 1.05;
+        }
+
+        .header-label {
+            color: var(--accent);
+            font-size: 12px;
+            letter-spacing: 0.14em;
+            font-weight: 700;
+        }
+
+        .header-right {
+            text-align: right;
+        }
+
+        .balance-label {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .balance-amount {
+            font-size: 30px;
+            font-weight: 700;
+            margin-top: 4px;
+            transition: color .2s ease;
+        }
+
+        /* ---------- Panels ---------- */
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--rule);
+            border-radius: 10px;
+            padding: 16px;
+            margin-bottom: 14px;
+            transition: box-shadow .2s ease, border-color .2s ease;
+        }
+
+        .settings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 10px;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .field-label {
+            font-size: 11px;
+            color: var(--muted);
+            margin-bottom: 5px;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 9px 10px;
+            border: 1px solid var(--rule);
+            border-radius: 6px;
+            background: #fff;
+            color: var(--ink);
+            font-size: 14px;
+            font-family: inherit;
+            transition: border-color .15s ease, box-shadow .15s ease;
+        }
+
+        input:hover, select:hover { border-color: #c3b8a2; }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(184, 132, 56, 0.16);
+        }
+
+        input:focus-visible, select:focus-visible, button:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        .btn {
+            border: 1px solid var(--ink);
+            background: var(--ink);
+            color: var(--paper);
+            border-radius: 6px;
+            padding: 9px 14px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: transform .12s ease, opacity .15s ease, box-shadow .15s ease;
+        }
+
+        .btn:hover { opacity: 0.9; box-shadow: 0 3px 10px rgba(31,28,24,0.18); }
+        .btn:active { transform: scale(0.97); }
+
+        .btn.alt {
+            background: #fff;
+            color: var(--ink);
+        }
+
+        .btn.warn {
+            border-color: var(--bad);
+            background: var(--bad);
+            color: #fff;
+        }
+
+        .btn.big {
+            padding: 11px 20px;
+            font-size: 14.5px;
+        }
+
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .file-input-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .file-input-label input {
+            display: none;
+        }
+
+        .status-message {
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            z-index: 2000;
+            max-width: min(92vw, 420px);
+            padding: 10px 14px;
+            border-radius: 999px;
+            background: rgba(31, 28, 24, 0.94);
+            color: #fff;
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1.4;
+            box-shadow: 0 10px 24px rgba(31, 28, 24, 0.18);
+            opacity: 0;
+            transform: translateY(-8px);
+            pointer-events: none;
+            transition: opacity .2s ease, transform .2s ease;
+        }
+
+        .warning-box {
+            margin-bottom: 14px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--bad);
+            background: var(--bad-soft);
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            animation: dropIn .25s ease;
+        }
+
+        .warning-icon {
+            color: var(--bad);
+            flex-shrink: 0;
+        }
+
+        /* ---------- Chart ---------- */
+        .chart-container {
+            background: var(--panel);
+            border: 1px solid var(--rule);
+            border-radius: 10px;
+            padding: 10px;
+            margin-bottom: 16px;
+        }
+
+        .chart-info {
+            font-size: 12px;
+            color: var(--muted);
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .window-controls {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .window-btn {
+            border: 1px solid var(--rule);
+            background: #fff;
+            color: var(--ink);
+            padding: 5px 11px;
+            border-radius: 999px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            transition: .15s;
+        }
+
+        .window-btn:hover {
+            background: var(--accent-soft);
+            border-color: var(--accent);
+        }
+
+        .window-btn.active {
+            background: var(--accent);
+            color: #fff;
+            border-color: var(--accent);
+        }
+
+        .chart-scroller {
+            overflow: hidden;
+            border-radius: 6px;
+        }
+
+        canvas {
+            height: 360px !important;
+        }
+
+        /* ---------- Add entry panel ---------- */
+        .add-entry-panel {
+            border-color: var(--accent);
+            box-shadow: 0 1px 0 rgba(184,132,56,0.08);
+        }
+
+        .add-entry-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 10px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+
+        .add-entry-header h3 {
+            font-size: 19px;
+        }
+
+        .add-entry-header p {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1.4fr 1fr;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        @media (max-width: 700px) {
+            .form-row { grid-template-columns: 1fr; }
+        }
+
+        .toggle-row {
+            display: flex;
+            gap: 18px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+            align-items: flex-end;
+        }
+
+        .segmented {
+            display: inline-flex;
+            border: 1px solid var(--rule);
+            border-radius: 8px;
+            overflow: hidden;
+            background: #fff;
+        }
+
+        .segmented button {
+            border: none;
+            border-right: 1px solid var(--rule);
+            background: transparent;
+            padding: 8px 13px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--muted);
+            cursor: pointer;
+            font-family: inherit;
+            transition: background .15s ease, color .15s ease;
+            white-space: nowrap;
+        }
+
+        .segmented button:last-child { border-right: none; }
+
+        .segmented button:hover:not(.active) {
+            background: var(--panel);
+            color: var(--ink);
+        }
+
+        .segmented button.active {
+            background: var(--ink);
+            color: var(--paper);
+        }
+
+        .segmented.type-toggle button.active[data-value="income"] {
+            background: var(--good);
+        }
+
+        .segmented.type-toggle button.active[data-value="expense"] {
+            background: var(--bad);
+        }
+
+        .dynamic-fields {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 12px;
+            background: rgba(184,132,56,0.06);
+            border: 1px dashed var(--rule);
+            border-radius: 8px;
+            margin-bottom: 12px;
+            transition: opacity .16s ease;
+        }
+
+        .dynamic-fields.swapping { opacity: 0; }
+
+        .dynamic-fields .field {
+            min-width: 150px;
+            flex: 1;
+        }
+
+        .dynamic-fields .field-hint {
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 4px;
+        }
+
+        .recurrence-help {
+            font-size: 12px;
+            color: var(--muted);
+            margin: -4px 0 12px;
+        }
+
+        /* ---------- Entry list ---------- */
+        .entry-section h3 {
+            margin: 0 0 4px 0;
+            font-size: 20px;
+        }
+
+        .entry-section-desc {
+            color: var(--muted);
+            font-size: 13px;
+            margin-bottom: 10px;
+        }
+
+        .filter-tabs {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+
+        .filter-tab {
+            border: 1px solid var(--rule);
+            background: #fff;
+            color: var(--muted);
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: .15s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .filter-tab .count {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            opacity: 0.7;
+        }
+
+        .filter-tab:hover:not(.active) {
+            border-color: var(--accent);
+            color: var(--ink);
+        }
+
+        .filter-tab.active {
+            background: var(--ink);
+            color: var(--paper);
+            border-color: var(--ink);
+        }
+
+        .entry-list {
+            border-top: 1px solid var(--rule);
+        }
+
+        .entry-row {
+            display: grid;
+            grid-template-columns: 92px 1fr 108px 28px 28px;
+            gap: 10px;
+            align-items: center;
+            padding: 10px 4px;
+            border-bottom: 1px solid var(--rule);
+            border-radius: 6px;
+            transition: background .15s ease;
+            animation: rowIn .2s ease;
+        }
+
+        .entry-row:hover {
+            background: rgba(184,132,56,0.06);
+        }
+
+        .entry-row.removing {
+            animation: rowOut .18s ease forwards;
+        }
+
+        @keyframes rowIn {
+            from { opacity: 0; transform: translateY(-4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes rowOut {
+            to { opacity: 0; transform: translateX(10px); }
+        }
+
+        @keyframes dropIn {
+            from { opacity: 0; transform: translateY(-6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .entry-row.editing {
+            background: rgba(184, 132, 56, 0.06);
+            grid-template-columns: 92px 1fr 108px 28px 28px;
+            grid-template-rows: auto auto;
+            align-items: center;
+            gap: 6px 10px;
+            padding: 10px 4px;
+        }
+
+        .entry-row.editing .entry-main {
+            display: contents;
+        }
+
+        .entry-row.editing .entry-details {
+            display: flex;
+            flex-wrap: nowrap;
+            gap: 8px;
+            margin-top: 6px;
+            grid-column: 1 / -1;
+            padding: 10px;
+            background: rgba(184,132,56,0.06);
+            border: 1px dashed var(--rule);
+            border-radius: 8px;
+            align-items: flex-end;
+        }
+
+        .entry-row.editing .entry-details .field {
+            min-width: 0;
+            flex: 0 1 140px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+        }
+
+        .entry-row.editing .entry-details .field:has(.segmented) {
+            flex: 1.8 1 280px;
+            min-width: 280px;
+        }
+
+        .entry-row.editing .entry-details .segmented {
+            display: flex;
+            width: 100%;
+            flex-wrap: nowrap;
+        }
+
+        .entry-row.editing .entry-details .segmented button {
+            flex: 1 1 0;
+            min-width: 0;
+            padding: 8px 10px;
+            white-space: nowrap;
+        }
+
+        .entry-row.editing .entry-input,
+        .entry-row.editing select {
+            width: 100%;
+            box-sizing: border-box;
+            border: 1px solid var(--rule);
+            border-radius: 6px;
+            padding: 7px 8px;
+            font-family: inherit;
+            font-size: 13px;
+            color: var(--ink);
+            background: #fff;
+        }
+
+        .entry-row.editing .entry-save-row {
+            grid-column: 1 / -1;
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            padding-top: 6px;
+        }
+
+        .entry-row.editing .entry-save-row button {
+            padding: 7px 12px;
+            border-radius: 6px;
+            border: 1px solid var(--rule);
+            background: #fff;
+            font-weight: 600;
+            cursor: pointer;
+            transition: .15s;
+        }
+
+        .entry-row.editing .entry-save-row .save-btn {
+            color: #fff;
+            background: var(--good);
+            border-color: var(--good);
+        }
+
+        .entry-row.editing .entry-save-row .save-btn:hover { opacity: .9; }
+
+        .entry-row.editing .entry-save-row .cancel-btn {
+            color: var(--bad);
+            border-color: var(--bad);
+        }
+
+        .entry-row.editing .entry-edit {
+            color: var(--good);
+            border: 1px solid var(--good);
+        }
+
+        .entry-row.editing .entry-delete {
+            color: var(--bad);
+            border: 1px solid var(--bad);
+        }
+
+        .entry-edit, .entry-delete {
+            border: none;
+            background: none;
+            color: var(--muted);
+            cursor: pointer;
+            font-size: 15px;
+            padding: 5px;
+            border-radius: 5px;
+            transition: .15s;
+        }
+
+        .entry-edit:hover { color: var(--accent); background: var(--accent-soft); }
+        .entry-delete:hover { color: var(--bad); background: var(--bad-soft); }
+
+        .entry-badge {
+            font-size: 11px;
+            background: var(--ink);
+            color: var(--paper);
+            border-radius: 999px;
+            text-align: center;
+            padding: 6px 10px;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            white-space: nowrap;
+            font-weight: 600;
+        }
+
+        .entry-main-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+
+        .entry-label {
+            font-size: 14px;
+        }
+
+        .entry-meta {
+            font-size: 11.5px;
+            color: var(--muted);
+        }
+
+        .entry-amount {
+            text-align: right;
+            font-weight: 700;
+        }
+
+        .editable {
+            padding: 2px 4px;
+            border-radius: 4px;
+            transition: background .12s, box-shadow .12s;
+            display: inline-block;
+        }
+
+        .editable[data-label][contenteditable="true"]::before {
+            content: attr(data-label);
+            display: block;
+            font-size: 11px;
+            color: var(--muted);
+            margin-bottom: 4px;
+            line-height: 1;
+        }
+
+        .editable[contenteditable="true"] {
+            background: #fff;
+            box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+            outline: none;
+        }
+
+        .empty-message {
+            padding: 26px 12px;
+            color: var(--muted);
+            font-size: 13.5px;
+            text-align: center;
+            border: 1px dashed var(--rule);
+            border-radius: 8px;
+            margin-top: 8px;
+        }
+
+        .stats-bar {
+            margin-top: 14px;
+            color: var(--muted);
+            font-size: 12px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .tooltip {
+            background: var(--ink);
+            color: var(--paper);
+            border-radius: 8px;
+            padding: 10px 12px;
+            font-size: 12px;
+            position: absolute;
+            z-index: 1000;
+            min-width: 180px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+            display: none;
+            pointer-events: none;
+        }
+
+        .tooltip.visible {
+            display: block;
+        }
+
+        .tooltip-date {
+            margin-bottom: 4px;
+        }
+
+        .tooltip-balance {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .tooltip-events {
+            font-size: 11px;
+        }
+
+        .tooltip-event {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: 3px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-left">
+                <div class="header-label">CASH FLOW PLANNER</div>
+                <h1 class="title-font">Income + Expenses Timeline</h1>
+            </div>
+            <div class="header-right">
+                <div class="balance-label">Money on hand</div>
+                <div class="balance-amount mono-font" id="currentBalance" style="color: var(--good);">$0.00</div>
+            </div>
+        </div>
+
+        <!-- Settings Panel -->
+        <div class="panel">
+            <div class="settings-grid">
+                <div class="field">
+                    <label class="field-label">Starting balance</label>
+                    <input type="number" id="startingBalance" value="0">
+                </div>
+                <div class="field">
+                    <label class="field-label">Timeline start</label>
+                    <input type="date" id="startDate">
+                </div>
+                <div class="field">
+                    <label class="field-label">Projection length</label>
+                    <select id="horizonMonths">
+                        <option value="12">12 months</option>
+                        <option value="18">18 months</option>
+                        <option value="24">24 months</option>
+                        <option value="36">36 months</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label class="field-label">Save or load</label>
+                    <div class="btn-group">
+                        <button class="btn" id="exportBtn">⬇ Save file</button>
+                        <label class="btn alt file-input-label">
+                            ⬆ Import file
+                            <input type="file" id="importExpensesFile" accept=".json,.csv">
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <div class="status-message" id="statusMessage"></div>
+        </div>
+
+        <!-- Warning Box -->
+        <div id="warningBox" class="warning-box" style="display: none;">
+            <span class="warning-icon">⚠</span>
+            <span id="warningText"></span>
+        </div>
+
+        <!-- Chart -->
+        <div class="chart-container">
+            <div class="chart-info">
+                <span>Interactive line graph over <span id="chartMonths">12 months</span>.</span>
+                <div class="window-controls" id="windowControls"></div>
+            </div>
+            <div class="chart-scroller" id="chartScroller">
+                <canvas id="balanceChart" style="min-height: 360px;"></canvas>
+            </div>
+        </div>
+
+        <!-- Add Entry Panel -->
+        <div class="panel add-entry-panel">
+            <div class="add-entry-header">
+                <div>
+                    <h3 class="title-font">Add income or expense</h3>
+                    <p>Pick how it repeats — the fields below adjust to match.</p>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="field">
+                    <label class="field-label">Label</label>
+                    <input type="text" id="eLabel" placeholder="e.g., Rent, Paycheck, Car repair">
+                </div>
+                <div class="field">
+                    <label class="field-label">Amount</label>
+                    <input type="number" id="eAmount" placeholder="0.00" class="mono-font">
+                </div>
+            </div>
+
+            <div class="toggle-row">
+                <div class="field">
+                    <label class="field-label">Type</label>
+                    <div class="segmented type-toggle" id="eTypeToggle">
+                        <button type="button" data-value="expense" class="active">Expense</button>
+                        <button type="button" data-value="income">Income</button>
+                    </div>
+                </div>
+                <div class="field">
+                    <label class="field-label">Repeats</label>
+                    <div class="segmented" id="eRecurrenceToggle">
+                        <button type="button" data-value="onetime" class="active">One-time</button>
+                        <button type="button" data-value="daily">Daily</button>
+                        <button type="button" data-value="weekly">Weekly</button>
+                        <button type="button" data-value="biweekly">Biweekly</button>
+                        <button type="button" data-value="monthly">Monthly</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dynamic-fields" id="eDynamicFields"></div>
+
+            <button class="btn big" id="addEntryBtn">➕ Add entry</button>
+        </div>
+
+        <!-- Entry List -->
+        <div class="panel">
+            <h3 class="title-font entry-section">Scheduled Income & Expenses</h3>
+            <div class="entry-section-desc">Everything you've added, in one place. Filter by how it repeats.</div>
+            <div class="filter-tabs" id="filterTabs"></div>
+            <div class="entry-list" id="entryList"></div>
+        </div>
+
+        <!-- Stats Bar -->
+        <div class="stats-bar">
+            <div class="stat-item">💰 Minimum balance: <span class="mono-font" id="minBalance">$0.00</span></div>
+            <div class="stat-item">Maximum balance: <span class="mono-font" id="maxBalance">$0.00</span></div>
+            <div class="stat-item">Total one-time owed: <span class="mono-font" id="totalOneTime">$0.00</span></div>
+        </div>
+    </div>
+
+    <!-- Tooltip -->
+    <div class="tooltip" id="tooltip"></div>
+
+    <script>
+        // ==================== CONSTANTS & UTILITIES ====================
+        const STORAGE_KEY = 'cashflow-ledger-v3';
+        const LEGACY_STORAGE_KEY = 'cashflow-ledger-v2';
+        const COLORS = {
+            ink: '#1f1c18',
+            paper: '#f7f3eb',
+            panel: '#fffaf1',
+            rule: '#d8cfbf',
+            good: '#1e6a4f',
+            bad: '#a2362a',
+            accent: '#b88438',
+            muted: '#7d7568',
+        };
+
+        const RECURRENCE_LABELS = {
+            onetime: 'One-time',
+            daily: 'Daily',
+            weekly: 'Weekly',
+            biweekly: 'Biweekly',
+            monthly: 'Monthly',
+        };
+
+        const RECURRENCE_ORDER = ['onetime', 'daily', 'weekly', 'biweekly', 'monthly'];
+
+        function uid() {
+            return crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2, 10);
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function pad2(n) {
+            return String(n).padStart(2, '0');
+        }
+
+        function toISO(d) {
+            return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+        }
+
+        function parseISODate(s) {
+            const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            if (!m) return null;
+            const y = Number(m[1]);
+            const mm = Number(m[2]) - 1;
+            const dd = Number(m[3]);
+            const d = new Date(y, mm, dd);
+            if (d.getFullYear() !== y || d.getMonth() !== mm || d.getDate() !== dd) return null;
+            return d;
+        }
+
+        function daysInMonth(y, m) {
+            return new Date(y, m + 1, 0).getDate();
+        }
+
+        function money(n) {
+            const sign = n < 0 ? '-' : '';
+            return sign + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function moneyShort(n) {
+            const sign = n < 0 ? '-' : '';
+            const abs = Math.abs(n);
+            if (abs >= 1000000) return `${sign}$${(abs / 1000000).toFixed(1)}m`;
+            if (abs >= 1000) return `${sign}$${(abs / 1000).toFixed(abs >= 10000 ? 0 : 1)}k`;
+            return `${sign}$${abs.toFixed(0)}`;
+        }
+
+        function dayWithOrdinal(day) {
+            const v = day % 100;
+            const suffix = ['th', 'st', 'nd', 'rd'][(v - 20) % 10] || ['th', 'st', 'nd', 'rd'][v] || 'th';
+            return `${day}${suffix}`;
+        }
+
+        function shortDate(iso) {
+            const d = parseISODate(iso);
+            if (!d) return '';
+            return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        }
+
+        // ==================== STATE MANAGEMENT ====================
+        let state = {
+            startDate: toISO(new Date()),
+            startingBalance: 0,
+            horizonMonths: 12,
+            entries: [],
+        };
+
+        let dailyData = [];
+        let stats = null;
+        let zoomLevel = 1.0;
+        let currentWindowDays = 30;
+        let hoverIndex = null;
+        let activeFilter = 'all';
+        const WINDOW_PRESETS = [1, 3, 6, 12, 24, 36];
+
+        // ==================== DOM ELEMENTS ====================
+        const els = {
+            startingBalance: document.getElementById('startingBalance'),
+            startDate: document.getElementById('startDate'),
+            horizonMonths: document.getElementById('horizonMonths'),
+            eLabel: document.getElementById('eLabel'),
+            eAmount: document.getElementById('eAmount'),
+            eTypeToggle: document.getElementById('eTypeToggle'),
+            eRecurrenceToggle: document.getElementById('eRecurrenceToggle'),
+            eDynamicFields: document.getElementById('eDynamicFields'),
+            addEntryBtn: document.getElementById('addEntryBtn'),
+            exportBtn: document.getElementById('exportBtn'),
+            importExpensesFile: document.getElementById('importExpensesFile'),
+            statusMessage: document.getElementById('statusMessage'),
+            warningBox: document.getElementById('warningBox'),
+            warningText: document.getElementById('warningText'),
+            currentBalance: document.getElementById('currentBalance'),
+            minBalance: document.getElementById('minBalance'),
+            maxBalance: document.getElementById('maxBalance'),
+            totalOneTime: document.getElementById('totalOneTime'),
+            entryList: document.getElementById('entryList'),
+            filterTabs: document.getElementById('filterTabs'),
+            chartScroller: document.getElementById('chartScroller'),
+            balanceChart: document.getElementById('balanceChart'),
+            chartMonths: document.getElementById('chartMonths'),
+            tooltip: document.getElementById('tooltip'),
+        };
+
+        let currentType = 'expense';
+        let currentRecurrence = 'onetime';
+        let statusTimeout = null;
+
+        // ==================== INITIALIZATION ====================
+        function init() {
+            els.startDate.valueAsDate = new Date();
+
+            const saved = readLocalState();
+            if (saved) {
+                state = saved;
+            }
+
+            els.startingBalance.value = state.startingBalance;
+            els.startDate.value = state.startDate;
+            els.horizonMonths.value = state.horizonMonths;
+
+            renderDynamicFields();
+
+            els.startingBalance.addEventListener('change', () => {
+                state.startingBalance = Number(els.startingBalance.value) || 0;
+                save();
+                render();
+            });
+
+            els.startDate.addEventListener('change', () => {
+                state.startDate = els.startDate.value;
+                save();
+                render();
+            });
+
+            els.horizonMonths.addEventListener('change', () => {
+                state.horizonMonths = Number(els.horizonMonths.value);
+                normalizeCurrentWindow();
+                save();
+                autoZoom();
+            });
+
+            els.eTypeToggle.addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-value]');
+                if (!btn) return;
+                currentType = btn.dataset.value;
+                setActiveSegment(els.eTypeToggle, currentType);
+            });
+
+            els.eRecurrenceToggle.addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-value]');
+                if (!btn) return;
+                currentRecurrence = btn.dataset.value;
+                setActiveSegment(els.eRecurrenceToggle, currentRecurrence);
+                renderDynamicFields(true);
+            });
+
+            els.addEntryBtn.addEventListener('click', addEntry);
+            els.exportBtn.addEventListener('click', exportAll);
+            els.importExpensesFile.addEventListener('change', (e) => importExpensesFromFile(e.target.files?.[0]));
+
+            render();
+        }
+
+        function setActiveSegment(container, value) {
+            container.querySelectorAll('button[data-value]').forEach((b) => {
+                b.classList.toggle('active', b.dataset.value === value);
+            });
+        }
+
+        // ==================== DYNAMIC FIELD BUILDER ====================
+        // Returns the HTML for the fields relevant to a given recurrence.
+        function dynamicFieldsHTML(recurrence, values) {
+            values = values || {};
+            const dateField = (field, label, value, extra) => `
+                <div class="field">
+                    <label class="field-label">${label}</label>
+                    <input type="date" class="entry-input" data-field="${field}" value="${value || ''}">
+                    ${extra ? `<div class="field-hint">${extra}</div>` : ''}
+                </div>`;
+
+            if (recurrence === 'onetime') {
+                return dateField('date', 'Date', values.date);
+            }
+
+            if (recurrence === 'daily') {
+                return dateField('startDate', 'Start date', values.startDate)
+                    + dateField('endDate', 'End date (optional)', values.endDate);
+            }
+
+            if (recurrence === 'weekly' || recurrence === 'biweekly') {
+                return dateField('startDate', 'Start date', values.startDate)
+                    + dateField('endDate', 'End date (optional)', values.endDate);
+            }
+
+            if (recurrence === 'monthly') {
+                const day = values.dayOfMonth || '';
+                const daySelect = `
+                    <div class="field">
+                        <label class="field-label">Day of month</label>
+                        <select class="entry-input" data-field="dayOfMonth">
+                            ${Array.from({ length: 31 }, (_, i) => i + 1).map((d) => `<option value="${d}" ${d === Number(day) ? 'selected' : ''}>${d}</option>`).join('')}
+                        </select>
+                    </div>`;
+                return dateField('startDate', 'Start date', values.startDate)
+                    + dateField('endDate', 'End date (optional)', values.endDate)
+                    + daySelect;
+            }
+
+            return '';
+        }
+
+        function renderDynamicFields(animate) {
+            const build = () => {
+                els.eDynamicFields.innerHTML = dynamicFieldsHTML(currentRecurrence, {
+                    date: state.startDate,
+                    startDate: state.startDate,
+                });
+            };
+            if (!animate) {
+                build();
+                return;
+            }
+            els.eDynamicFields.classList.add('swapping');
+            setTimeout(() => {
+                build();
+                els.eDynamicFields.classList.remove('swapping');
+            }, 100);
+        }
+
+        function readDynamicFieldValues(container) {
+            const values = {};
+            container.querySelectorAll('[data-field]').forEach((input) => {
+                values[input.dataset.field] = input.value;
+            });
+            return values;
+        }
+
+        // ==================== PERSISTENCE ====================
+        function readLocalState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    return normalizePayload(parsed);
+                }
+                // Try migrating a legacy v2 ledger if present
+                const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+                if (legacyRaw) {
+                    const legacy = JSON.parse(legacyRaw);
+                    return migrateLegacyPayload(legacy);
+                }
+                return null;
+            } catch {
+                return null;
+            }
+        }
+
+        function migrateLegacyPayload(payload) {
+            if (!payload || typeof payload !== 'object') return null;
+            const start = parseISODate(payload.startDate) ? toISO(parseISODate(payload.startDate)) : toISO(new Date());
+            const entries = [];
+
+            for (const e of (payload.monthlyEntries || [])) {
+                const amount = Number(e.amount);
+                const day = Number(e.day);
+                if (!Number.isFinite(amount) || amount <= 0 || !Number.isInteger(day)) continue;
+                entries.push({
+                    id: e.id || uid(),
+                    label: String(e.label || 'Monthly item').trim(),
+                    amount,
+                    type: e.type === 'income' ? 'income' : 'expense',
+                    recurrence: 'monthly',
+                    startDate: start,
+                    endDate: null,
+                    dayOfMonth: Math.min(31, Math.max(1, day)),
+                });
+            }
+
+            for (const e of (payload.weeklyEntries || [])) {
+                const amount = Number(e.amount);
+                const s = parseISODate(e.startDate);
+                if (!Number.isFinite(amount) || amount <= 0 || !s) continue;
+                entries.push({
+                    id: e.id || uid(),
+                    label: String(e.label || 'Weekly item').trim(),
+                    amount,
+                    type: e.type === 'income' ? 'income' : 'expense',
+                    recurrence: e.frequency === 'biweekly' ? 'biweekly' : 'weekly',
+                    startDate: toISO(s),
+                    endDate: null,
+                });
+            }
+
+            for (const e of (payload.oneTimeEntries || [])) {
+                const amount = Number(e.amount);
+                const d = parseISODate(e.date);
+                if (!Number.isFinite(amount) || amount <= 0 || !d) continue;
+                entries.push({
+                    id: e.id || uid(),
+                    label: String(e.label || 'One-time item').trim(),
+                    amount,
+                    type: e.type === 'income' ? 'income' : 'expense',
+                    recurrence: 'onetime',
+                    date: toISO(d),
+                });
+            }
+
+            return {
+                startDate: start,
+                startingBalance: Number.isFinite(Number(payload.startingBalance)) ? Number(payload.startingBalance) : 0,
+                horizonMonths: Number.isFinite(Number(payload.horizonMonths)) ? Math.max(12, Math.min(36, Math.floor(Number(payload.horizonMonths)))) : 12,
+                entries,
+            };
+        }
+
+        function normalizePayload(payload) {
+            if (!payload || typeof payload !== 'object') return null;
+            const start = parseISODate(payload.startDate);
+            const startingBalance = Number(payload.startingBalance);
+            const horizonMonths = Number(payload.horizonMonths);
+
+            // Full v3 payload
+            if (Array.isArray(payload.entries)) {
+                return {
+                    startDate: start ? toISO(start) : toISO(new Date()),
+                    startingBalance: Number.isFinite(startingBalance) ? startingBalance : 0,
+                    horizonMonths: Number.isFinite(horizonMonths) ? Math.max(12, Math.min(36, Math.floor(horizonMonths))) : 12,
+                    entries: normalizeEntries(payload.entries),
+                };
+            }
+
+            // Legacy v2 payload passed directly (e.g. via import)
+            if (payload.monthlyEntries || payload.weeklyEntries || payload.oneTimeEntries) {
+                return migrateLegacyPayload(payload);
+            }
+
+            return null;
+        }
+
+        function normalizeEntries(input) {
+            if (!Array.isArray(input)) return [];
+            return input.map(normalizeEntry).filter(Boolean);
+        }
+
+        function normalizeEntry(e) {
+            if (!e || typeof e !== 'object') return null;
+            const amount = Number(e.amount);
+            if (!Number.isFinite(amount) || amount <= 0) return null;
+            const type = e.type === 'income' ? 'income' : 'expense';
+            const label = String(e.label || '').trim() || (type === 'income' ? 'Income' : 'Expense');
+            const recurrence = RECURRENCE_ORDER.includes(e.recurrence) ? e.recurrence : null;
+            if (!recurrence) return null;
+
+            const base = { id: e.id || uid(), label, amount, type, recurrence };
+
+            if (recurrence === 'onetime') {
+                const d = parseISODate(e.date);
+                if (!d) return null;
+                base.date = toISO(d);
+                return base;
+            }
+
+            const s = parseISODate(e.startDate);
+            if (!s) return null;
+            base.startDate = toISO(s);
+            const end = parseISODate(e.endDate);
+            base.endDate = end ? toISO(end) : null;
+
+            if (recurrence === 'monthly') {
+                const day = Number(e.dayOfMonth);
+                if (!Number.isInteger(day) || day < 1 || day > 31) return null;
+                base.dayOfMonth = day;
+            }
+
+            return base;
+        }
+
+        function save() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        }
+
+        // ==================== CALCULATIONS ====================
+        function entryAppliesOn(entry, iso, curDate, dim, d) {
+            if (entry.recurrence === 'onetime') {
+                return entry.date === iso;
+            }
+
+            const start = parseISODate(entry.startDate);
+            if (!start || curDate < start) return false;
+
+            if (entry.endDate) {
+                const end = parseISODate(entry.endDate);
+                if (end && curDate > end) return false;
+            }
+
+            if (entry.recurrence === 'daily') return true;
+
+            if (entry.recurrence === 'weekly' || entry.recurrence === 'biweekly') {
+                const daysSinceStart = Math.floor((curDate - start) / (1000 * 60 * 60 * 24));
+                const interval = entry.recurrence === 'biweekly' ? 14 : 7;
+                return daysSinceStart >= 0 && daysSinceStart % interval === 0;
+            }
+
+            if (entry.recurrence === 'monthly') {
+                const applyDay = Math.min(Number(entry.dayOfMonth), dim);
+                return applyDay === d;
+            }
+
+            return false;
+        }
+
+        function calculateDailyData() {
+            const start = parseISODate(state.startDate) || new Date();
+            const end = new Date(start);
+            end.setMonth(end.getMonth() + state.horizonMonths);
+
+            const data = [];
+            let running = Number(state.startingBalance) || 0;
+            const cur = new Date(start);
+            const todayISO = toISO(new Date());
+
+            while (cur < end) {
+                const iso = toISO(cur);
+                const y = cur.getFullYear();
+                const m = cur.getMonth();
+                const d = cur.getDate();
+                const dim = daysInMonth(y, m);
+                const events = [];
+
+                for (const entry of state.entries) {
+                    if (entryAppliesOn(entry, iso, cur, dim, d)) events.push(entry);
+                }
+
+                for (const e of events) {
+                    running += e.type === 'income' ? Number(e.amount) : -Number(e.amount);
+                }
+
+                data.push({
+                    date: iso,
+                    dayLabel: cur.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+                    monthLabel: cur.toLocaleDateString('en-US', { month: 'short', year: '2-digit' }),
+                    isMonthStart: d === 1,
+                    isToday: iso === todayISO,
+                    balance: Number(running.toFixed(2)),
+                    events,
+                });
+
+                cur.setDate(cur.getDate() + 1);
+            }
+
+            return data;
+        }
+
+        function calculateStats() {
+            if (!dailyData.length) return null;
+            const current = (dailyData.find((x) => x.isToday) || dailyData[0]).balance;
+            let min = dailyData[0];
+            let max = dailyData[0];
+            for (const d of dailyData) {
+                if (d.balance < min.balance) min = d;
+                if (d.balance > max.balance) max = d;
+            }
+            const oneTimeTotal = state.entries
+                .filter((e) => e.recurrence === 'onetime')
+                .reduce((sum, e) => sum + Number(e.amount || 0), 0);
+            return { current, min, max, oneTimeTotal };
+        }
+
+        // ==================== UI UPDATES ====================
+        function render() {
+            dailyData = calculateDailyData();
+            stats = calculateStats();
+
+            renderStats();
+            renderWindowButtons();
+            renderChart();
+            renderFilterTabs();
+            renderEntryList();
+            updateWarning();
+        }
+
+        function renderStats() {
+            if (!stats) return;
+
+            const color = stats.current < 0 ? COLORS.bad : COLORS.good;
+            els.currentBalance.textContent = money(stats.current);
+            els.currentBalance.style.color = color;
+
+            els.minBalance.textContent = money(stats.min.balance);
+            els.maxBalance.textContent = money(stats.max.balance);
+            els.totalOneTime.textContent = money(stats.oneTimeTotal);
+            els.chartMonths.textContent = `${state.horizonMonths} months`;
+        }
+
+        function getWindowOptions() {
+            const maxMonths = state.horizonMonths;
+            const options = WINDOW_PRESETS.filter((m) => m <= maxMonths);
+            if (maxMonths > 12 && !options.includes(maxMonths)) {
+                options.push(maxMonths);
+            }
+            return options;
+        }
+
+        function formatWindowLabel(months) {
+            if (months === 1) return '1M';
+            if (months === 12) return '1Y';
+            if (months === 24) return '2Y';
+            if (months === 36) return '3Y';
+            return `${months}M`;
+        }
+
+        function normalizeCurrentWindow() {
+            const options = getWindowOptions();
+            const selectedMonths = Math.round(currentWindowDays / 30);
+            if (!options.includes(selectedMonths) && options.length) {
+                currentWindowDays = options[options.length - 1] * 30;
+            }
+        }
+
+        function updateZoomForCurrentWindow() {
+            const viewportWidth = els.chartScroller.clientWidth || 1100;
+            const pixelsPerDay = 15;
+            const neededPixels = currentWindowDays * pixelsPerDay;
+            zoomLevel = viewportWidth / neededPixels;
+        }
+
+        function renderWindowButtons() {
+            const container = document.getElementById('windowControls');
+            const options = getWindowOptions();
+            const selectedMonths = Math.round(currentWindowDays / 30);
+            container.innerHTML = '';
+            let activeFound = false;
+
+            for (const months of options) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'window-btn';
+                button.dataset.months = String(months);
+                button.textContent = formatWindowLabel(months);
+
+                if (!activeFound && months === selectedMonths) {
+                    button.classList.add('active');
+                    activeFound = true;
+                }
+
+                button.addEventListener('click', () => {
+                    currentWindowDays = months * 30;
+                    document.querySelectorAll('.window-btn').forEach((b) => b.classList.remove('active'));
+                    button.classList.add('active');
+                    autoZoom();
+                });
+
+                container.appendChild(button);
+            }
+
+            if (!activeFound && options.length) {
+                const last = options[options.length - 1];
+                currentWindowDays = last * 30;
+                const lastButton = container.lastElementChild;
+                if (lastButton) lastButton.classList.add('active');
+            }
+        }
+
+        function autoZoom() {
+            normalizeCurrentWindow();
+            updateZoomForCurrentWindow();
+            render();
+        }
+
+        function renderChart() {
+            const canvas = els.balanceChart;
+            const ctx = canvas.getContext('2d');
+
+            const baseWidth = Math.max(1100, dailyData.length * 15);
+            canvas.width = baseWidth * zoomLevel;
+            canvas.height = 360;
+
+            if (zoomLevel === 1.0 && dailyData.length > 0) {
+                updateZoomForCurrentWindow();
+            }
+
+            if (!dailyData.length) return;
+
+            const visibleDays = Math.min(currentWindowDays, dailyData.length);
+            const visibleData = dailyData.slice(0, visibleDays);
+
+            let minBalance = visibleData[0].balance;
+            let maxBalance = visibleData[0].balance;
+            for (const d of visibleData) {
+                minBalance = Math.min(minBalance, d.balance);
+                maxBalance = Math.max(maxBalance, d.balance);
+            }
+
+            const padding = { top: 30, right: 20, bottom: 40, left: 60 };
+            const chartWidth = canvas.width - padding.left - padding.right;
+            const chartHeight = canvas.height - padding.top - padding.bottom;
+
+            const range = maxBalance - minBalance || 1;
+            const scaledMin = minBalance - range * 0.1;
+            const scaledMax = maxBalance + range * 0.1;
+
+            ctx.fillStyle = COLORS.paper;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.strokeStyle = COLORS.rule;
+            ctx.lineWidth = 1;
+
+            const ySteps = 5;
+            for (let i = 0; i <= ySteps; i++) {
+                const y = padding.top + (i / ySteps) * chartHeight;
+                ctx.beginPath();
+                ctx.moveTo(padding.left, y);
+                ctx.lineTo(canvas.width - padding.right, y);
+                ctx.stroke();
+            }
+
+            for (let i = 0; i < dailyData.length; i++) {
+                if (dailyData[i].isMonthStart) {
+                    const x = padding.left + (i / dailyData.length) * chartWidth;
+                    ctx.strokeStyle = COLORS.rule;
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(x, padding.top);
+                    ctx.lineTo(x, canvas.height - padding.bottom);
+                    ctx.stroke();
+                }
+            }
+
+            const zeroY = padding.top + ((scaledMax - 0) / (scaledMax - scaledMin)) * chartHeight;
+            ctx.strokeStyle = COLORS.ink;
+            ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            ctx.moveTo(padding.left, zeroY);
+            ctx.lineTo(canvas.width - padding.right, zeroY);
+            ctx.stroke();
+
+            const toX = (index) => padding.left + (index / dailyData.length) * chartWidth;
+            const toY = (balance) => padding.top + ((scaledMax - balance) / (scaledMax - scaledMin)) * chartHeight;
+
+            const lineColor = stats && stats.current < 0 ? COLORS.bad : COLORS.good;
+            ctx.strokeStyle = lineColor;
+            ctx.lineWidth = 2.3;
+            ctx.beginPath();
+            for (let i = 0; i < dailyData.length; i++) {
+                const x = toX(i);
+                const y = toY(dailyData[i].balance);
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+
+            for (let i = 0; i < dailyData.length; i++) {
+                const d = dailyData[i];
+                if (d.events.length || d.isToday) {
+                    const x = toX(i);
+                    const y = toY(d.balance);
+                    ctx.fillStyle = d.isToday ? COLORS.accent : COLORS.ink;
+                    ctx.beginPath();
+                    ctx.arc(x, y, d.isToday ? 4 : 2.6, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            ctx.fillStyle = COLORS.muted;
+            ctx.font = '10px JetBrains Mono';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            for (let i = 0; i <= ySteps; i++) {
+                const balance = scaledMax - (i / ySteps) * (scaledMax - scaledMin);
+                const y = padding.top + (i / ySteps) * chartHeight;
+                ctx.fillText(moneyShort(balance), padding.left - 8, y);
+            }
+
+            ctx.fillStyle = COLORS.muted;
+            ctx.font = '10px JetBrains Mono';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            for (let i = 0; i < dailyData.length; i++) {
+                if (dailyData[i].isMonthStart) {
+                    const x = toX(i);
+                    ctx.fillText(dailyData[i].monthLabel, x, canvas.height - padding.bottom + 8);
+                }
+            }
+
+            if (hoverIndex !== null && hoverIndex >= 0 && hoverIndex < dailyData.length) {
+                const hoverData = dailyData[hoverIndex];
+                const hoverX = toX(hoverIndex);
+                const hoverY = toY(hoverData.balance);
+
+                ctx.strokeStyle = 'rgba(31,28,24,0.2)';
+                ctx.lineWidth = 1;
+                ctx.setLineDash([4, 4]);
+                ctx.beginPath();
+                ctx.moveTo(hoverX, padding.top);
+                ctx.lineTo(hoverX, canvas.height - padding.bottom);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(padding.left, hoverY);
+                ctx.lineTo(canvas.width - padding.right, hoverY);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                ctx.fillStyle = COLORS.accent;
+                ctx.beginPath();
+                ctx.arc(hoverX, hoverY, 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = COLORS.paper;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+
+            canvas.onmousemove = (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const mouseX = e.clientX - rect.left;
+                const chartWidth = canvas.width - padding.left - padding.right;
+                const relativeX = (mouseX - padding.left) / chartWidth;
+                const index = Math.round(relativeX * (dailyData.length - 1));
+                hoverIndex = Math.max(0, Math.min(dailyData.length - 1, index));
+                renderChart();
+                showTooltip(e, canvas, toX, toY, padding, scaledMin, scaledMax);
+            };
+            canvas.onmouseleave = () => {
+                hoverIndex = null;
+                renderChart();
+                els.tooltip.classList.remove('visible');
+            };
+        }
+
+        function showTooltip(e, canvas, toX, toY, padding, scaledMin, scaledMax) {
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+
+            const chartWidth = canvas.width - padding.left - padding.right;
+            const relativeX = (mouseX - padding.left) / chartWidth;
+            const index = Math.round(relativeX * (dailyData.length - 1));
+
+            if (index < 0 || index >= dailyData.length) {
+                els.tooltip.classList.remove('visible');
+                return;
+            }
+
+            const d = dailyData[index];
+            const fullDateLabel = new Date(`${d.date}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            let html = `<div class="tooltip-date">${fullDateLabel}${d.isToday ? ' (today)' : ''}</div>`;
+            html += `<div class="tooltip-balance">${money(d.balance)}</div>`;
+
+            if (d.events.length) {
+                html += `<div class="tooltip-events">`;
+                for (const e of d.events) {
+                    html += `<div class="tooltip-event"><span>${escapeHtml(e.label)}</span><span class="mono-font">${e.type === 'income' ? '+' : '-'}${money(e.amount)}</span></div>`;
+                }
+                html += `</div>`;
+            }
+
+            els.tooltip.innerHTML = html;
+            els.tooltip.style.left = (e.clientX + 10) + 'px';
+            els.tooltip.style.top = (e.clientY + 10) + 'px';
+            els.tooltip.classList.add('visible');
+        }
+
+        // ==================== ENTRY LIST ====================
+        function entrySortKey(entry) {
+            if (entry.recurrence === 'onetime') {
+                return `${entry.date}~0`;
+            }
+
+            if (entry.recurrence === 'monthly') {
+                const day = Number(entry.dayOfMonth) || 1;
+                const startKey = entry.startDate ? entry.startDate : state.startDate;
+                return `1~${String(day).padStart(2, '0')}~${startKey}`;
+            }
+
+            if (entry.startDate) {
+                return `2~${entry.startDate}`;
+            }
+
+            return `9~9999-12-31`;
+        }
+
+        function renderFilterTabs() {
+            const counts = { all: state.entries.length };
+            for (const r of RECURRENCE_ORDER) counts[r] = 0;
+            for (const e of state.entries) counts[e.recurrence] = (counts[e.recurrence] || 0) + 1;
+
+            if (!RECURRENCE_ORDER.includes(activeFilter) && activeFilter !== 'all') activeFilter = 'all';
+
+            const tabs = [{ value: 'all', label: 'All' }, ...RECURRENCE_ORDER.map((r) => ({ value: r, label: RECURRENCE_LABELS[r] }))];
+
+            els.filterTabs.innerHTML = tabs.map((t) => `
+                <button type="button" class="filter-tab ${activeFilter === t.value ? 'active' : ''}" data-filter="${t.value}">
+                    ${t.label} <span class="count">${counts[t.value] || 0}</span>
+                </button>
+            `).join('');
+
+            els.filterTabs.querySelectorAll('.filter-tab').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    activeFilter = btn.dataset.filter;
+                    renderFilterTabs();
+                    renderEntryList();
+                });
+            });
+        }
+
+        function renderEntryList() {
+            els.entryList.innerHTML = '';
+
+            const visible = state.entries
+                .filter((e) => activeFilter === 'all' || e.recurrence === activeFilter)
+                .sort((a, b) => entrySortKey(a).localeCompare(entrySortKey(b)));
+
+            if (!visible.length) {
+                const message = state.entries.length
+                    ? 'Nothing matches this filter yet.'
+                    : 'No income or expenses scheduled yet — add one above to get started.';
+                els.entryList.innerHTML = `<div class="empty-message">${message}</div>`;
+                return;
+            }
+
+            for (const entry of visible) {
+                els.entryList.appendChild(createEntryRow(entry));
+            }
+        }
+
+        function entryBadgeText(entry) {
+            if (entry.recurrence === 'onetime') {
+                const d = parseISODate(entry.date);
+                if (!d) return shortDate(entry.date);
+                return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            }
+            if (entry.recurrence === 'monthly') return dayWithOrdinal(entry.dayOfMonth);
+            return RECURRENCE_LABELS[entry.recurrence];
+        }
+
+        function entryMetaText(entry) {
+            if (entry.recurrence === 'onetime') return 'One-time';
+            const from = shortDate(entry.startDate);
+            const to = entry.endDate ? shortDate(entry.endDate) : 'ongoing';
+            const base = `${RECURRENCE_LABELS[entry.recurrence]} · ${from} → ${to}`;
+            if (entry.recurrence === 'monthly') return `${base} · day ${entry.dayOfMonth}`;
+            return base;
+        }
+
+        function getAnnualizedAmount(entry) {
+            const amount = Number(entry?.amount || 0);
+            if (!Number.isFinite(amount) || amount <= 0) return 0;
+            const paymentsPerYear = {
+                onetime: 1,
+                daily: 365,
+                weekly: 52,
+                biweekly: 26,
+                monthly: 12,
+            }[entry?.recurrence] || 1;
+            return amount * paymentsPerYear;
+        }
+
+        function getAnnualImpactMessage(previousEntry, nextEntry) {
+            const previousAnnual = getAnnualizedAmount(previousEntry);
+            const nextAnnual = getAnnualizedAmount(nextEntry);
+            const delta = nextAnnual - previousAnnual;
+            if (delta === 0) return 'Annual impact: no change.';
+
+            const absDelta = Math.abs(delta);
+            const outcome = nextEntry?.type === 'income'
+                ? (delta > 0 ? 'more income' : 'less income')
+                : (delta > 0 ? 'more spend' : 'saved');
+            return `Annual impact: ${delta > 0 ? '+' : '-'}${money(absDelta)}/year (${outcome}).`;
+        }
+
+        function createEntryRow(entry) {
+            const div = document.createElement('div');
+            div.className = 'entry-row';
+
+            const color = entry.type === 'income' ? COLORS.good : COLORS.bad;
+            const badge = entryBadgeText(entry);
+            const meta = entryMetaText(entry);
+
+            div.innerHTML = `
+                <div class="entry-badge">${badge}</div>
+                <div class="entry-main-text">
+                    <div class="entry-label"><span class="editable" data-field="label" data-label="Label">${escapeHtml(entry.label)}</span></div>
+                    <div class="entry-meta">${meta}</div>
+                </div>
+                <div class="entry-amount mono-font" style="color: ${color};"><span class="editable" data-field="amount" data-label="Amount">${entry.type === 'income' ? '+' : '-'}${money(entry.amount)}</span></div>
+                <button class="entry-edit" title="Edit">✎</button>
+                <button class="entry-delete" title="Delete">✕</button>
+            `;
+
+            const labelEl = div.querySelector('[data-field="label"]');
+            const amountEl = div.querySelector('[data-field="amount"]');
+
+            function beginInlineEdit(el) {
+                const field = el.dataset.field;
+                el.setAttribute('contenteditable', 'true');
+                el.focus();
+                if (field === 'amount') {
+                    const raw = String(el.textContent || '').replace(/[^0-9.\-]/g, '');
+                    el.textContent = raw;
+                    selectNodeText(el);
+                } else {
+                    selectNodeText(el);
+                }
+
+                function onKey(e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        commitInlineEdit(el);
+                    } else if (e.key === 'Escape') {
+                        e.preventDefault();
+                        cancelInlineEdit(el);
+                    }
+                }
+
+                function onBlur() {
+                    commitInlineEdit(el);
+                }
+
+                el._onKey = onKey;
+                el._onBlur = onBlur;
+                el.addEventListener('keydown', onKey);
+                el.addEventListener('blur', onBlur);
+            }
+
+            function cancelInlineEdit(el) {
+                if (el.dataset.field === 'amount') {
+                    el.textContent = (entry.type === 'income' ? '+' : '-') + money(entry.amount);
+                } else {
+                    el.textContent = entry.label;
+                }
+                cleanup(el);
+            }
+
+            function commitInlineEdit(el) {
+                const previousEntry = { ...entry };
+                const field = el.dataset.field;
+                let val = String(el.textContent || '').trim();
+                if (field === 'amount') {
+                    const num = Number(val.replace(/[^0-9.\-]/g, ''));
+                    if (!Number.isFinite(num) || num === 0) {
+                        showStatus('Invalid amount. Edit canceled.');
+                        cancelInlineEdit(el);
+                        return;
+                    }
+                    entry.amount = Math.abs(num);
+                } else {
+                    if (!val) {
+                        showStatus('Label cannot be empty.');
+                        cancelInlineEdit(el);
+                        return;
+                    }
+                    entry.label = val;
+                }
+
+                state.entries = state.entries.map((x) => (x.id === entry.id ? { ...x, ...entry } : x));
+                save();
+                render();
+                showStatus(`Saved. ${getAnnualImpactMessage(previousEntry, entry)}`);
+                cleanup(el);
+            }
+
+            function cleanup(el) {
+                el.removeAttribute('contenteditable');
+                if (el._onKey) el.removeEventListener('keydown', el._onKey);
+                if (el._onBlur) el.removeEventListener('blur', el._onBlur);
+                delete el._onKey;
+                delete el._onBlur;
+            }
+
+            function selectNodeText(node) {
+                try {
+                    const range = document.createRange();
+                    range.selectNodeContents(node);
+                    const sel = window.getSelection();
+                    sel.removeAllRanges();
+                    sel.addRange(range);
+                } catch (e) {}
+            }
+
+            labelEl.addEventListener('dblclick', () => beginInlineEdit(labelEl));
+            amountEl.addEventListener('dblclick', () => beginInlineEdit(amountEl));
+
+            const editBtn = div.querySelector('.entry-edit');
+            editBtn.addEventListener('click', () => {
+                enterEditMode(div, entry, badge);
+            });
+
+            const deleteBtn = div.querySelector('.entry-delete');
+            deleteBtn.addEventListener('click', () => {
+                div.classList.add('removing');
+                setTimeout(() => {
+                    const removedEntry = { ...entry };
+                    state.entries = state.entries.filter((x) => x.id !== entry.id);
+                    save();
+                    render();
+                    showStatus(`Deleted. ${getAnnualImpactMessage(removedEntry, { ...removedEntry, amount: 0 })}`);
+                }, 160);
+            });
+
+            return div;
+        }
+
+        function enterEditMode(div, entry, badge) {
+            div.classList.add('editing');
+            let editRecurrence = entry.recurrence;
+
+            function buildEditHTML() {
+                const dynamicHTML = dynamicFieldsHTML(editRecurrence, entry);
+                const recurrenceOptions = RECURRENCE_ORDER.map((r) => `
+                    <button type="button" data-value="${r}" class="${r === editRecurrence ? 'active' : ''}">${RECURRENCE_LABELS[r]}</button>
+                `).join('');
+
+                return `
+                    <div class="entry-badge">${badge}</div>
+                    <div class="entry-main">
+                        <div class="entry-label">
+                            <div class="field">
+                                <div class="field-label">Label</div>
+                                <input class="entry-input" data-field="label" type="text" value="${escapeHtml(entry.label)}">
+                            </div>
+                        </div>
+                        <div class="entry-amount">
+                            <div class="field">
+                                <div class="field-label">Amount</div>
+                                <input class="entry-input" data-field="amount" type="number" value="${entry.amount}">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="entry-details">
+                        <div class="field">
+                            <div class="field-label">Type</div>
+                            <select class="entry-input" data-field="type">
+                                <option value="expense" ${entry.type === 'expense' ? 'selected' : ''}>Expense</option>
+                                <option value="income" ${entry.type === 'income' ? 'selected' : ''}>Income</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <div class="field-label">Repeats</div>
+                            <div class="segmented" id="editRecurrenceToggle">${recurrenceOptions}</div>
+                        </div>
+                        ${dynamicHTML}
+                    </div>
+                    <div class="entry-save-row">
+                        <button class="save-btn entry-edit" title="Save">✓ Save</button>
+                        <button class="cancel-btn entry-delete" title="Cancel">✕ Cancel</button>
+                    </div>
+                `;
+            }
+
+            div.innerHTML = buildEditHTML();
+
+            const firstInput = div.querySelector('.entry-input');
+            if (firstInput) {
+                try { firstInput.focus(); firstInput.select && firstInput.select(); } catch (e) {}
+            }
+
+            function attachHandlers() {
+                const recToggle = div.querySelector('#editRecurrenceToggle');
+                recToggle.addEventListener('click', (e) => {
+                    const btn = e.target.closest('button[data-value]');
+                    if (!btn) return;
+                    editRecurrence = btn.dataset.value;
+                    div.innerHTML = buildEditHTML();
+                    attachHandlers();
+                });
+
+                const saveBtn = div.querySelector('.entry-edit');
+                const cancelBtn = div.querySelector('.entry-delete');
+
+                saveBtn.addEventListener('click', () => {
+                    const label = div.querySelector('[data-field="label"]').value.trim();
+                    const amount = Number(div.querySelector('[data-field="amount"]').value);
+                    const type = div.querySelector('[data-field="type"]').value === 'income' ? 'income' : 'expense';
+
+                    if (!label || !Number.isFinite(amount) || amount <= 0) {
+                        showStatus('Invalid edit: label and positive amount are required.');
+                        return;
+                    }
+
+                    const fieldValues = readDynamicFieldValues(div.querySelector('.entry-details'));
+                    const candidate = {
+                        id: entry.id,
+                        label,
+                        amount,
+                        type,
+                        recurrence: editRecurrence,
+                        date: fieldValues.date,
+                        startDate: fieldValues.startDate,
+                        endDate: fieldValues.endDate,
+                        dayOfMonth: fieldValues.dayOfMonth,
+                    };
+
+                    const normalized = normalizeEntry(candidate);
+                    if (!normalized) {
+                        showStatus('Invalid edit: please check the date fields.');
+                        return;
+                    }
+
+                    state.entries = state.entries.map((x) => (x.id === entry.id ? normalized : x));
+                    save();
+                    render();
+                    showStatus(`Entry updated. ${getAnnualImpactMessage(entry, normalized)}`);
+                });
+
+                cancelBtn.addEventListener('click', () => {
+                    render();
+                });
+            }
+
+            attachHandlers();
+        }
+
+        function updateWarning() {
+            if (stats && stats.min.balance < 0) {
+                els.warningText.textContent = `Lowest projected point is ${money(stats.min.balance)} on ${stats.min.dayLabel}.`;
+                els.warningBox.style.display = 'flex';
+            } else {
+                els.warningBox.style.display = 'none';
+            }
+        }
+
+        // ==================== FORM OPERATIONS ====================
+        function addEntry() {
+            const label = els.eLabel.value.trim();
+            const amount = Number(els.eAmount.value);
+            const fieldValues = readDynamicFieldValues(els.eDynamicFields);
+
+            const candidate = {
+                id: uid(),
+                label,
+                amount,
+                type: currentType,
+                recurrence: currentRecurrence,
+                date: fieldValues.date,
+                startDate: fieldValues.startDate,
+                endDate: fieldValues.endDate,
+                dayOfMonth: fieldValues.dayOfMonth,
+            };
+
+            if (!label || !Number.isFinite(amount) || amount <= 0) {
+                showStatus('Please add a label and a positive amount.');
+                return;
+            }
+
+            const normalized = normalizeEntry(candidate);
+            if (!normalized) {
+                showStatus('Please check the date fields for this entry.');
+                return;
+            }
+
+            state.entries.push(normalized);
+
+            els.eLabel.value = '';
+            els.eAmount.value = '';
+            save();
+            render();
+            els.eLabel.focus();
+            showStatus(`${RECURRENCE_LABELS[currentRecurrence]} ${currentType === 'income' ? 'income' : 'expense'} added. ${getAnnualImpactMessage({ amount: 0, recurrence: currentRecurrence, type: currentType }, normalized)}`);
+        }
+
+        function showStatus(message, duration = 8000) {
+            if (statusTimeout) clearTimeout(statusTimeout);
+            els.statusMessage.textContent = message;
+            els.statusMessage.style.opacity = '1';
+            els.statusMessage.style.transform = 'translateY(0)';
+            statusTimeout = setTimeout(() => {
+                els.statusMessage.style.opacity = '0';
+                els.statusMessage.style.transform = 'translateY(-8px)';
+                setTimeout(() => {
+                    els.statusMessage.textContent = '';
+                }, 220);
+            }, duration);
+        }
+
+        // ==================== IMPORT/EXPORT ====================
+        function exportAll() {
+            const now = new Date();
+            const datePart = now.toISOString().slice(0,10).replace(/-/g, '');
+            const timePart = now.toTimeString().slice(0,8).replace(/:/g, '');
+            const stamp = `${datePart}_${timePart}`;
+            const json = JSON.stringify(state, null, 2);
+            const blob = new Blob([json], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `itrack_${stamp}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showStatus('Backup file downloaded.');
+        }
+
+        function importExpensesFromFile(file) {
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                const raw = String(reader.result || '');
+                let rows = [];
+                const name = (file.name || '').toLowerCase();
+
+                try {
+                    if (name.endsWith('.json')) {
+                        const parsed = JSON.parse(raw);
+                        if (parsed && typeof parsed === 'object' && (parsed.entries || parsed.monthlyEntries || parsed.weeklyEntries || parsed.oneTimeEntries || parsed.startDate)) {
+                            const normalized = normalizePayload(parsed);
+                            if (normalized) {
+                                state = normalized;
+                                save();
+                                render();
+                                showStatus('Ledger backup imported.');
+                                return;
+                            }
+                        }
+                        rows = Array.isArray(parsed) ? parsed : [];
+                    } else {
+                        rows = parseCsv(raw);
+                    }
+                } catch {
+                    showStatus('Expense import failed. Check your file format.');
+                    return;
+                }
+
+                let monthlyAdded = 0;
+                let oneTimeAdded = 0;
+
+                for (const row of rows) {
+                    const amount = Math.abs(Number(row.amount));
+                    const label = String(row.label || row.name || row.description || 'Imported expense').trim();
+                    const day = Number(row.day);
+                    const dateCandidate = row.date || row.when || '';
+                    const date = parseISODate(dateCandidate);
+
+                    if (!Number.isFinite(amount) || amount <= 0) continue;
+
+                    if (Number.isInteger(day) && day >= 1 && day <= 31) {
+                        state.entries.push({
+                            id: uid(), label, amount, type: 'expense',
+                            recurrence: 'monthly', startDate: state.startDate, endDate: null, dayOfMonth: day,
+                        });
+                        monthlyAdded += 1;
+                    } else if (date) {
+                        state.entries.push({
+                            id: uid(), label, amount, type: 'expense',
+                            recurrence: 'onetime', date: toISO(date),
+                        });
+                        oneTimeAdded += 1;
+                    }
+                }
+
+                if (!monthlyAdded && !oneTimeAdded) {
+                    showStatus('No valid expenses were found in the import file.');
+                } else {
+                    showStatus(`Imported ${monthlyAdded} monthly and ${oneTimeAdded} one-time expenses.`);
+                    save();
+                    render();
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function parseCsv(text) {
+            const rows = text
+                .split(/\r?\n/)
+                .map((r) => r.trim())
+                .filter(Boolean);
+            if (rows.length < 2) return [];
+
+            const headers = rows[0].split(',').map((h) => h.trim().toLowerCase());
+            const idx = {
+                label: headers.findIndex((h) => ['label', 'name', 'description', 'item'].includes(h)),
+                amount: headers.findIndex((h) => ['amount', 'value', 'cost'].includes(h)),
+                day: headers.findIndex((h) => ['day', 'dayofmonth', 'day_of_month'].includes(h)),
+                date: headers.findIndex((h) => ['date', 'applies_on'].includes(h)),
+            };
+
+            return rows.slice(1).map((line) => {
+                const cols = line.split(',').map((c) => c.trim());
+                return {
+                    label: idx.label >= 0 ? cols[idx.label] : '',
+                    amount: idx.amount >= 0 ? cols[idx.amount] : '',
+                    day: idx.day >= 0 ? cols[idx.day] : '',
+                    date: idx.date >= 0 ? cols[idx.date] : '',
+                };
+            });
+        }
+
+        // ==================== START ====================
+        init();
+    </script>
+</body>
+</html>
